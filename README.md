@@ -72,8 +72,11 @@ SQLite (origen) ── hilo ─┤
 1. Cada cambio se anota en la tabla `replication_log` **dentro de la misma transacción**.
 2. Un hilo en segundo plano lo copia a las réplicas apenas se confirma.
 3. Si una réplica se cae, la otra sigue; la caída se pone al día cuando regresa.
-4. Las contraseñas (ni siquiera cifradas) **no se replican**.
-5. Las réplicas no tienen llaves foráneas: son copias, la validación ocurre en el origen.
+4. Una réplica nueva, vaciada o cambiada por otra (por ejemplo, de Docker a la nube) se
+   llena sola con todos los datos. Use una base distinta para cada instalación del sitio:
+   la réplica queda igual a su origen y se borra lo demás.
+5. Las contraseñas (ni siquiera cifradas) **no se replican**.
+6. Las réplicas no tienen llaves foráneas: son copias, la validación ocurre en el origen.
 
 ### Opción A: réplicas locales con Docker
 

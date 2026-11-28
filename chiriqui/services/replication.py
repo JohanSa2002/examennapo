@@ -8,6 +8,8 @@ Cómo funciona (patrón *outbox*):
    del registro en el origen y lo copia (o lo borra) en cada réplica.
 3. Cada réplica guarda su propio avance. Si una está caída, las demás siguen y la
    pendiente se pone al día cuando vuelve.
+4. Cada réplica guarda además una marca de ese avance. Si no coincide con la del origen
+   (base nueva, vaciada o cambiada por otra), se vuelve a copiar todo.
 """
 import logging
 import re
@@ -16,8 +18,8 @@ from datetime import date, datetime, time
 from decimal import Decimal
 
 from flask import current_app, has_app_context
-from sqlalchemy import (Column, MetaData, Table, create_engine, delete, event, func,
-                        insert, select)
+from sqlalchemy import (Column, Integer, MetaData, String, Table, create_engine, delete,
+                        event, func, insert, select)
 from sqlalchemy.schema import CreateSchema
 
 from ..models import (PRIVATE_COLUMNS, REPLICATED_MODELS, ReplicationLog, ReplicationState,
@@ -26,6 +28,7 @@ from ..models import (PRIVATE_COLUMNS, REPLICATED_MODELS, ReplicationLog, Replic
 log = logging.getLogger(__name__)
 BATCH_SIZE = 500
 TABLES = {model.__tablename__: model.__table__ for model in REPLICATED_MODELS}
+CHECKPOINT = "replication_checkpoint"  # vive en cada réplica
 
 
 def public_columns(table_name):
@@ -86,6 +89,9 @@ class SqlReplica:
                 Column(c.name, c.type, primary_key=c.primary_key,
                        autoincrement=False, nullable=not c.primary_key)
                 for c in public_columns(name)])
+        Table(CHECKPOINT, self.metadata,
+              Column("id", Integer, primary_key=True, autoincrement=False),
+              Column("value", String(80), nullable=False))
         self._ready = False
 
     def _table(self, name):
@@ -109,6 +115,17 @@ class SqlReplica:
             connection.execute(delete(table).where(table.c.id == record_id))
             if row is not None:
                 connection.execute(insert(table).values(**row))
+
+    def checkpoint(self):
+        table = self._table(CHECKPOINT)
+        with self.engine.connect() as connection:
+            return connection.scalar(select(table.c.value).where(table.c.id == 1))
+
+    def save_checkpoint(self, value):
+        table = self._table(CHECKPOINT)
+        with self.engine.begin() as connection:
+            connection.execute(delete(table))
+            connection.execute(insert(table).values(id=1, value=value))
 
     def ids(self, table_name):
         table = self._table(table_name)
@@ -160,6 +177,13 @@ class MongoReplica:
             collection.delete_one({"_id": record_id})
         else:
             collection.replace_one({"_id": record_id}, self.to_document(row), upsert=True)
+
+    def checkpoint(self):
+        document = self.db[CHECKPOINT].find_one({"_id": 1})
+        return document["value"] if document else None
+
+    def save_checkpoint(self, value):
+        self.db[CHECKPOINT].replace_one({"_id": 1}, {"_id": 1, "value": value}, upsert=True)
 
     def ids(self, table_name):
         return {doc["_id"] for doc in self.db[table_name].find({}, {"_id": 1})}
@@ -216,6 +240,31 @@ class ReplicationManager:
             db.session.commit()
         return state
 
+    @staticmethod
+    def _checkpoint(log_id):
+        """Marca de avance; la fecha distingue una base de origen de otra."""
+        stamp = db.session.scalar(
+            select(ReplicationLog.created_at).where(ReplicationLog.id == log_id))
+        return f"{log_id}@{stamp.isoformat()}" if stamp else str(log_id)
+
+    def _copy_all(self, target, state) -> int:
+        """Iguala la réplica al origen. El avance se guarda solo si termina bien."""
+        last_id = db.session.scalar(select(func.max(ReplicationLog.id))) or 0
+        total = 0
+        for table_name in TABLES:
+            rows = db.session.execute(select(*public_columns(table_name))).mappings().all()
+            keep = {row["id"] for row in rows}
+            for stale in target.ids(table_name) - keep:
+                target.apply(table_name, stale, None)
+            for row in rows:
+                target.apply(table_name, row["id"], dict(row))
+                total += 1
+        target.save_checkpoint(self._checkpoint(last_id))
+        state.last_log_id = last_id
+        state.last_success_at = now()
+        state.last_error = None
+        return total
+
     def sync_once(self) -> dict:
         """Aplica los cambios pendientes. Devuelve cuántos registros copió cada réplica."""
         applied = {}
@@ -229,6 +278,12 @@ class ReplicationManager:
         total = 0
         try:
             target.prepare()
+            if target.checkpoint() != self._checkpoint(state.last_log_id):
+                # Réplica nueva, vaciada o de otro origen: no basta con lo pendiente.
+                state.last_log_id = 0
+                db.session.commit()
+                total += self._copy_all(target, state)
+                db.session.commit()
             while True:
                 entries = db.session.scalars(
                     select(ReplicationLog).where(ReplicationLog.id > state.last_log_id)
@@ -242,7 +297,9 @@ class ReplicationManager:
                         target.apply(*key, self._read(*key))
                         done.add(key)
                         total += 1
-                state.last_log_id = entries[-1].id
+                last_id = entries[-1].id
+                target.save_checkpoint(self._checkpoint(last_id))
+                state.last_log_id = last_id
                 state.last_success_at = now()
                 state.last_error = None
                 db.session.commit()
@@ -267,21 +324,7 @@ class ReplicationManager:
                 try:
                     target.reset()
                     target.prepare()
-                    last_id = db.session.scalar(select(func.max(ReplicationLog.id))) or 0
-                    total = 0
-                    for table_name, table in TABLES.items():
-                        rows = db.session.execute(
-                            select(*public_columns(table_name))).mappings().all()
-                        keep = {row["id"] for row in rows}
-                        for stale in target.ids(table_name) - keep:
-                            target.apply(table_name, stale, None)
-                        for row in rows:
-                            target.apply(table_name, row["id"], dict(row))
-                            total += 1
-                    state.last_log_id = last_id
-                    state.last_success_at = now()
-                    state.last_error = None
-                    results[name] = total
+                    results[name] = self._copy_all(target, state)
                 except Exception as error:
                     target.reset()
                     state.last_error = _clean_error(error)

@@ -101,6 +101,28 @@ def test_full_resync_repairs_a_replica(app):
     assert_in_sync(app)
 
 
+def test_an_emptied_replica_is_refilled_automatically(app):
+    manager, sql, mongo = replicas(app)
+    manager.sync_once()
+    with sql.engine.begin() as connection:
+        sql.metadata.drop_all(connection)
+    mongo.db.client.drop_database(mongo.db.name)
+    manager.sync_once()  # la relacional avisa del error y prepara las tablas de nuevo
+    manager.sync_once()
+    assert_in_sync(app)
+
+
+def test_a_replica_with_old_or_foreign_data_is_recopied(app):
+    manager, sql, mongo = replicas(app)
+    manager.sync_once()
+    for target in (sql, mongo):
+        target.save_checkpoint("999@otro-origen")
+        target.apply("services", 1, None)
+    mongo.db["providers"].insert_one({"_id": 999, "name": "Sobrante"})
+    manager.sync_once()
+    assert_in_sync(app)
+
+
 def test_rolled_back_changes_are_not_logged(app):
     manager = replicas(app)[0]
     manager.sync_once()
