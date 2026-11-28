@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, pagination %}
+{% block title %}Correos{% endblock %}
+{% block content %}
+<h1>Notificaciones por correo</h1>
+{% if not config.SMTP_HOST %}
+  <p class="notice">Modo simulado: no hay servidor SMTP configurado. Cada correo se guarda como archivo <code>.eml</code> en <code>instance/mail</code>.</p>
+{% endif %}
+{% if page.items %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Fecha</th><th>Destinatario</th><th>Asunto</th><th>Estado</th><th>Detalle</th></tr></thead>
+  <tbody>{% for n in page.items %}
+    <tr>
+      <td data-label="Fecha">{{ n.created_at|fecha_hora }}</td>
+      <td data-label="Destinatario">{{ n.recipient }}</td>
+      <td data-label="Asunto"><a href="{{ url_for('admin.transaction', transaction_id=n.transaction_id) }}">{{ n.subject }}</a></td>
+      <td data-label="Estado">{{ badge(n.status, {}) }}</td>
+      <td data-label="Detalle">{{ n.detail or '—' }}</td>
+    </tr>{% endfor %}
+  </tbody>
+</table></div>
+{{ pagination(page) }}
+{% else %}<p class="muted">Todavía no se ha enviado ningún correo.</p>{% endif %}
+{% endblock %}

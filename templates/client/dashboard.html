@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, empty %}
+{% block title %}Mis viajes{% endblock %}
+{% block content %}
+<div class="section-head">
+  <h1>Hola, {{ g.user.client.first_name }}</h1>
+  <a class="btn btn-accent" href="{{ url_for('public.tours') }}">Reservar una gira</a>
+</div>
+
+<h2>Mis reservas</h2>
+{% if reservations %}
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Código</th><th>Gira</th><th>Fechas</th><th>Personas</th><th>Total</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+      {% for r in reservations %}
+      <tr>
+        <td data-label="Código">{{ r.code }}</td>
+        <td data-label="Gira">{{ r.service.name }}</td>
+        <td data-label="Fechas">{{ r.start_date|fecha }}{% if r.duration_days > 1 %} – {{ r.end_date|fecha }}{% endif %}</td>
+        <td data-label="Personas">{{ r.people }}</td>
+        <td data-label="Total">{{ r.total|money }}</td>
+        <td data-label="Estado">{{ badge(r.status, RESERVATION_STATUS) }}</td>
+        <td><a class="btn btn-ghost" href="{{ url_for('client.reservation', reservation_id=r.id) }}">Ver y organizar</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  {% call empty('empty-reservations.svg', 'Aún no tiene reservas', 'Su próxima aventura en Chiriquí empieza aquí.') %}
+    <a class="btn" href="{{ url_for('public.tours') }}">Explorar giras</a>
+  {% endcall %}
+{% endif %}
+
+<h2>Mis pagos</h2>
+{% if transactions %}
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Transacción</th><th>Reserva</th><th>Monto</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+      {% for t in transactions %}
+      <tr>
+        <td data-label="Transacción">{{ t.code }}</td>
+        <td data-label="Reserva">{{ t.reservation.code }}</td>
+        <td data-label="Monto">{{ t.amount|money }}</td>
+        <td data-label="Estado">{{ badge(t.status, TRANSACTION_STATUS) }}</td>
+        <td><a class="btn btn-ghost" href="{{ url_for('client.payment', transaction_id=t.id) }}">Ver</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  {{ empty('empty-transactions.svg', 'Sin pagos todavía', 'Aquí aparecerán sus pagos con Yappy.') }}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf, form_fields %}
+{% block title %}Mi cuenta{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Mi cuenta</h1>
+  {% if profile %}
+  <section class="card card-body">
+    <h2>Mis datos</h2>
+    <form method="post">
+      {{ csrf() }}<input type="hidden" name="section" value="profile">
+      {{ form_fields(profile, profile_values, errors, prefix='p') }}
+      <button class="btn" type="submit">Guardar datos</button>
+    </form>
+  </section>
+  {% endif %}
+  <section class="card card-body">
+    <h2>Cambiar contraseña</h2>
+    <form method="post">
+      {{ csrf() }}<input type="hidden" name="section" value="password">
+      {{ form_fields(password_fields, {'current_password': '', 'new_password': ''}, errors, prefix='c') }}
+      <button class="btn" type="submit">Cambiar contraseña</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

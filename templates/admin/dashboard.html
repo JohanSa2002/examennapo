@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge %}
+{% block title %}Panel{% endblock %}
+{% block content %}
+<div class="section-head">
+  <h1>Panel de administración</h1>
+  <span class="live">En vivo</span>
+</div>
+<div class="stats" data-live="{{ url_for('admin.api_summary') }}">
+  {% for key, label in [('clientes', 'Clientes'), ('reservas', 'Reservas activas'), ('por_validar', 'Pagos por validar'), ('ingresos', 'Ingresos aprobados'), ('servicios', 'Giras disponibles'), ('promociones', 'Promociones vigentes'), ('proveedores', 'Proveedores')] %}
+    <div class="card stat"><span class="muted">{{ label }}</span><strong data-key="{{ key }}">{{ summary[key] }}</strong></div>
+  {% endfor %}
+</div>
+
+<h2>Pagos por validar</h2>
+{% if pending %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Transacción</th><th>Cliente</th><th>Gira</th><th>Monto</th><th></th></tr></thead>
+  <tbody>{% for t in pending %}
+    <tr>
+      <td data-label="Transacción">{{ t.code }}</td>
+      <td data-label="Cliente">{{ t.reservation.client.full_name }}</td>
+      <td data-label="Gira">{{ t.reservation.service.name }}</td>
+      <td data-label="Monto">{{ t.amount|money }}</td>
+      <td><a class="btn" href="{{ url_for('admin.transaction', transaction_id=t.id) }}">Validar</a></td>
+    </tr>{% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="muted">No hay pagos pendientes de validación.</p>{% endif %}
+
+<h2>Próximas giras</h2>
+{% if upcoming %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Fecha</th><th>Gira</th><th>Cliente</th><th>Personas</th><th>Estado</th><th></th></tr></thead>
+  <tbody>{% for r in upcoming %}
+    <tr>
+      <td data-label="Fecha">{{ r.start_date|fecha }}</td>
+      <td data-label="Gira">{{ r.service.name }}</td>
+      <td data-label="Cliente">{{ r.client.full_name }}</td>
+      <td data-label="Personas">{{ r.people }}</td>
+      <td data-label="Estado">{{ badge(r.status, RESERVATION_STATUS) }}</td>
+      <td><a class="btn btn-ghost" href="{{ url_for('admin.reservation_form', reservation_id=r.id) }}">Abrir</a></td>
+    </tr>{% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="muted">No hay giras programadas.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf, form_fields, icon %}
+{% block title %}Reservar {{ service.name }}{% endblock %}
+{% block content %}
+<div class="detail">
+  <div class="card card-body">
+    <h1>{{ 'Modificar reserva' if reservation else 'Reservar gira' }}</h1>
+    <form method="post" data-quote data-price="{{ service.price }}" data-base-days="{{ service.duration_days }}">
+      {{ csrf() }}
+      {{ form_fields(fields, values, errors) }}
+      <p class="quote" aria-live="polite">Total estimado sin descuento: <strong data-quote-total>—</strong></p>
+      <button class="btn btn-accent btn-lg" type="submit">{{ 'Guardar cambios' if reservation else 'Confirmar reserva' }}</button>
+    </form>
+  </div>
+  <aside>
+    <div class="card card-body">
+      <h2>{{ service.name }}</h2>
+      <p class="meta">{{ icon('service') }} {{ service.location }}</p>
+      <p class="meta">{{ icon('duration') }} {{ service.duration_label }}</p>
+      <p class="price">{{ service.price|money }} <small>por persona</small></p>
+      {% if promotion %}<p><span class="badge badge-accent">-{{ promotion.discount_percent }}%</span> {{ promotion.title }} (se aplica según la fecha elegida)</p>{% endif %}
+      {% if reservation and reservation.itinerary %}<p class="muted">Su itinerario personalizado se conserva.</p>{% else %}<p class="muted">Después de reservar podrá ajustar el itinerario de cada día.</p>{% endif %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import service_card, promotion_card %}
+{% block title %}Giras en Chiriquí{% endblock %}
+
+{% block hero %}
+<section class="hero">
+  <img src="{{ url_for('static', filename='img/hero-volcan-baru.jpg') }}" alt="Volcán Barú al amanecer con un lago turquesa" width="1920" height="600">
+  <div class="hero-text container">
+    <h1>Viva Chiriquí, de la cumbre al mar</h1>
+    <p>Reserve su gira, organice el itinerario de cada día y pague con Yappy.</p>
+    <a class="btn btn-accent btn-lg" href="{{ url_for('public.tours') }}">Reservar una gira</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<section>
+  <div class="section-head">
+    <h2>Giras destacadas</h2>
+    <a href="{{ url_for('public.tours') }}">Ver todas</a>
+  </div>
+  <div class="grid">
+    {% for service in services %}{{ service_card(service) }}{% else %}
+      <p class="muted">Pronto publicaremos nuestras giras.</p>
+    {% endfor %}
+  </div>
+</section>
+
+{% if promotions %}
+<section>
+  <div class="section-head">
+    <h2>Promociones y eventos</h2>
+    <a href="{{ url_for('public.promotions') }}">Ver todas</a>
+  </div>
+  <div class="grid">{% for p in promotions %}{{ promotion_card(p) }}{% endfor %}</div>
+</section>
+{% endif %}
+
+<section>
+  <h2>¿Cómo funciona?</h2>
+  <ol class="steps">
+    <li><strong>Elija su gira</strong><span>Fecha, personas y duración.</span></li>
+    <li><strong>Organice su itinerario</strong><span>Actividades hora por hora, día por día.</span></li>
+    <li><strong>Pague con Yappy</strong><span>Suba la captura y reciba la confirmación por correo.</span></li>
+  </ol>
+</section>
+{% endblock %}

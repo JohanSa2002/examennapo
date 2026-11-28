@@ -1,0 +1,9 @@
+<dl class="summary">
+  <dt>Gira</dt><dd>{{ reservation.service.name }} · {{ reservation.service.location }}</dd>
+  <dt>Fechas</dt><dd>{{ reservation.start_date|fecha }} – {{ reservation.end_date|fecha }}</dd>
+  <dt>Duración</dt><dd>{{ reservation.duration_days }} día(s) · {{ reservation.duration_hours }} h por día</dd>
+  <dt>Personas</dt><dd>{{ reservation.people }} × {{ reservation.unit_price|money }}</dd>
+  {% if reservation.discount %}<dt>Descuento</dt><dd>-{{ reservation.discount|money }}{% if reservation.promotion %} ({{ reservation.promotion.title }}){% endif %}</dd>{% endif %}
+  <dt>Total</dt><dd class="price">{{ reservation.total|money }}</dd>
+  {% if reservation.notes %}<dt>Notas</dt><dd>{{ reservation.notes }}</dd>{% endif %}
+</dl>

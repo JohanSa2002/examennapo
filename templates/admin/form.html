@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf, form_fields, itinerary %}
+{% block title %}{{ module.title }}{% endblock %}
+{% block content %}
+<h1>{{ 'Editar' if obj else 'Agregar' }} {{ module.singular }}</h1>
+<form method="post" class="card card-body">
+  {{ csrf() }}
+  {{ form_fields(fields, values, errors) }}
+  <div class="form-actions">
+    <button class="btn" type="submit">Guardar</button>
+    <a class="btn btn-ghost" href="{{ url_for('admin.module_list', slug=module.slug) }}">Volver a la lista</a>
+  </div>
+</form>
+{% if module.slug == 'servicios' %}
+  <section id="itinerario">
+    <h2>Itinerario diario de la gira</h2>
+    {% if obj %}
+      <p class="muted">Se copia a cada reserva nueva; el cliente puede ajustarlo.</p>
+      {{ itinerary(obj.itinerary, activity_fields, activity_defaults,
+           base_url=url_for('admin.service_activity', service_id=obj.id)) }}
+    {% else %}
+      <p class="muted">Guarde la gira para agregar su itinerario.</p>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

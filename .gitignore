@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Datos locales y secretos
+instance/
+.env
+.env.*
+!.env.example
+*.db
+*.zip
+*.pdf
+
+# Herramientas locales
+.claude/

@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf, form_fields %}
+{% block title %}Nueva transacción{% endblock %}
+{% block content %}
+<h1>Nueva transacción</h1>
+<form method="post" class="card card-body">
+  {{ csrf() }}
+  {{ form_fields(fields, values, errors) }}
+  <div class="form-actions">
+    <button class="btn" type="submit">Generar pago</button>
+    <a class="btn btn-ghost" href="{{ url_for('admin.transactions') }}">Volver a la lista</a>
+  </div>
+</form>
+{% endblock %}

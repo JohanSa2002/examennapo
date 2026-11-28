@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf, badge, pagination, search_box, empty %}
+{% block title %}Reservas{% endblock %}
+{% block content %}
+<div class="section-head">
+  <h1>Reservas</h1>
+  {{ search_box(search, 'Código, cliente, gira…') }}
+  <a class="btn" href="{{ url_for('admin.reservation_form') }}">+ Nueva reserva</a>
+</div>
+{% if page.items %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Código</th><th>Cliente</th><th>Gira</th><th>Inicio</th><th>Duración</th><th>Personas</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead>
+  <tbody>{% for r in page.items %}
+    <tr>
+      <td data-label="Código">{{ r.code }}</td>
+      <td data-label="Cliente">{{ r.client.full_name }}</td>
+      <td data-label="Gira">{{ r.service.name }}</td>
+      <td data-label="Inicio">{{ r.start_date|fecha }}</td>
+      <td data-label="Duración">{{ r.duration_days }} d · {{ r.duration_hours }} h</td>
+      <td data-label="Personas">{{ r.people }}</td>
+      <td data-label="Total">{{ r.total|money }}</td>
+      <td data-label="Estado">{{ badge(r.status, RESERVATION_STATUS) }}</td>
+      <td class="actions">
+        <a class="btn btn-ghost" href="{{ url_for('admin.reservation_form', reservation_id=r.id) }}">Editar</a>
+        <form method="post" action="{{ url_for('admin.reservation_action', reservation_id=r.id, action='eliminar') }}" data-confirm="¿Eliminar la reserva {{ r.code }} y sus pagos?">
+          {{ csrf() }}<button class="btn btn-link-danger" type="submit">Eliminar</button>
+        </form>
+      </td>
+    </tr>{% endfor %}
+  </tbody>
+</table></div>
+{{ pagination(page) }}
+{% else %}{{ empty('empty-reservations.svg', 'No hay reservas', 'Las reservas de los clientes aparecerán aquí.') }}{% endif %}
+{% endblock %}

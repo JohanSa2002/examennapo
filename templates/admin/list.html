@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf, pagination, search_box %}
+{% block title %}{{ module.title }}{% endblock %}
+{% block content %}
+<div class="section-head">
+  <h1>{{ module.title }}</h1>
+  {{ search_box(search, 'Buscar…') }}
+  <a class="btn" href="{{ url_for('admin.module_form', slug=module.slug) }}">+ Agregar {{ module.singular }}</a>
+</div>
+{% if page.items %}
+<div class="table-wrap"><table>
+  <thead><tr>{% for heading, _ in module.columns %}<th>{{ heading }}</th>{% endfor %}<th>Acciones</th></tr></thead>
+  <tbody>{% for row in page.items %}
+    <tr>
+      {% for heading, value in module.columns %}<td data-label="{{ heading }}">{{ value(row) }}</td>{% endfor %}
+      <td class="actions">
+        <a class="btn btn-ghost" href="{{ url_for('admin.module_form', slug=module.slug, record_id=row.id) }}">Editar</a>
+        <form method="post" action="{{ url_for('admin.module_delete', slug=module.slug, record_id=row.id) }}" data-confirm="¿Eliminar este registro? No se puede deshacer.">
+          {{ csrf() }}<button class="btn btn-link-danger" type="submit">Eliminar</button>
+        </form>
+      </td>
+    </tr>{% endfor %}
+  </tbody>
+</table></div>
+{{ pagination(page) }}
+{% else %}<p class="muted">No hay registros{% if search %} que coincidan con “{{ search }}”{% endif %}.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf, badge, form_fields, icon %}
+{% block title %}Pago {{ transaction.code }}{% endblock %}
+{% block content %}
+{% set reservation = transaction.reservation %}
+<div class="section-head">
+  <h1>Pago {{ transaction.code }}</h1>
+  {{ badge(transaction.status, TRANSACTION_STATUS) }}
+</div>
+<div class="detail">
+  <div>
+    {% if transaction.status == 'pendiente' %}
+      <section class="card card-body yappy">
+        <h2>{{ icon('transaction') }} Pague con Yappy</h2>
+        <ol>
+          <li>Abra Yappy y envíe <strong>{{ transaction.amount|money }}</strong> a:</li>
+        </ol>
+        <p class="yappy-number">{{ config.YAPPY_NUMBER }}</p>
+        <p class="muted">{{ config.YAPPY_NAME }} · Mensaje: <strong>{{ transaction.code }}</strong></p>
+        <ol start="2">
+          <li>Tome una captura del comprobante.</li>
+          <li>Súbala aquí para que la validemos.</li>
+        </ol>
+        <p class="help">Pago simulado con fines académicos: no se transfiere dinero.</p>
+      </section>
+      <section class="card card-body">
+        <h2>Enviar comprobante</h2>
+        <form method="post" enctype="multipart/form-data">
+          {{ csrf() }}
+          {{ form_fields(fields, values, errors) }}
+          <div class="field {{ 'has-error' if errors.proof }}">
+            <label for="proof">Captura del pago (JPG o PNG, máximo 5 MB) <span class="req" aria-hidden="true">*</span></label>
+            <input id="proof" type="file" name="proof" accept="image/jpeg,image/png" required>
+            {% if errors.proof %}<p class="error">{{ errors.proof }}</p>{% endif %}
+          </div>
+          <button class="btn btn-accent btn-lg" type="submit">Enviar para validación</button>
+        </form>
+      </section>
+    {% else %}
+      <section class="card card-body">
+        {% if transaction.status == 'en_revision' %}<p>Recibimos su comprobante. Un administrador lo validará pronto.</p>
+        {% elif transaction.status == 'aprobada' %}<p><strong>¡Pago aprobado!</strong> Su gira está confirmada.</p>
+        {% else %}<p><strong>El pago fue rechazado.</strong> Puede generar uno nuevo desde la reserva.</p>{% endif %}
+        {% if transaction.review_note %}<p>Nota: {{ transaction.review_note }}</p>{% endif %}
+        <dl class="summary">
+          <dt>Referencia</dt><dd>{{ transaction.reference or '—' }}</dd>
+          <dt>Teléfono</dt><dd>{{ transaction.payer_phone or '—' }}</dd>
+          <dt>Revisado</dt><dd>{{ transaction.reviewed_at|fecha_hora }}</dd>
+        </dl>
+        {% if transaction.proof_file %}
+          <img class="proof" src="{{ url_for('client.proof_file', transaction_id=transaction.id) }}" alt="Captura del pago enviada">
+        {% endif %}
+      </section>
+    {% endif %}
+  </div>
+  <aside>
+    <div class="card card-body">
+      <h2>Reserva {{ reservation.code }}</h2>
+      {% include '_summary.html' %}
+      <a class="btn btn-ghost btn-block" href="{{ url_for('client.reservation', reservation_id=reservation.id) }}">Volver a la reserva</a>
+      <a class="btn btn-ghost btn-block" href="{{ url_for('client.json_file', transaction_id=transaction.id) }}">Descargar JSON</a>
+    </div>
+  </aside>
+</div>
+{% endblock %}

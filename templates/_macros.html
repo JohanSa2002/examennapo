@@ -1,0 +1,149 @@
+{% macro form_fields(fields, values, errors={}, prefix='f') %}
+<div class="form-grid">
+  {% for f in fields %}
+    {% set id = prefix ~ '-' ~ f.name %}
+    {% set error = errors.get(f.name) %}
+    {% if f.type == 'checkbox' %}
+      <div class="field field-check">
+        <input type="checkbox" id="{{ id }}" name="{{ f.name }}" {% if values[f.name] %}checked{% endif %}>
+        <label for="{{ id }}">{{ f.label }}</label>
+      </div>
+    {% else %}
+      <div class="field {{ 'field-wide' if f.wide }} {{ 'has-error' if error }}">
+        <label for="{{ id }}">{{ f.label }}{% if f.required %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
+        {% if f.type == 'textarea' %}
+          <textarea id="{{ id }}" name="{{ f.name }}" rows="3" maxlength="{{ f.maxlength or 2000 }}" {% if f.required %}required{% endif %}>{{ values[f.name] }}</textarea>
+        {% elif f.type == 'select' %}
+          <select id="{{ id }}" name="{{ f.name }}" {% if f.required %}required{% endif %}>
+            <option value="">{{ 'Seleccione…' if f.required else '— Ninguno —' }}</option>
+            {% for key, label in f.options().items() %}
+              <option value="{{ key }}" {% if key|string == values[f.name]|string %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        {% else %}
+          <input id="{{ id }}" name="{{ f.name }}"
+                 type="{{ {'int': 'number', 'money': 'number'}.get(f.type, f.type) }}"
+                 value="{{ values[f.name] }}"
+                 {% if f.type == 'money' %}step="0.01" min="0" inputmode="decimal"{% endif %}
+                 {% if f.min is not none %}min="{{ f.min }}"{% endif %}
+                 {% if f.max is not none %}max="{{ f.max }}"{% endif %}
+                 {% if f.maxlength %}maxlength="{{ f.maxlength }}"{% endif %}
+                 {% if f.type == 'password' %}autocomplete="{{ 'current-password' if f.name == 'current_password' else 'new-password' }}"{% endif %}
+                 {% if f.required %}required{% endif %}>
+        {% endif %}
+        {% if error %}<p class="error">{{ error }}</p>{% elif f.help %}<p class="help">{{ f.help }}</p>{% endif %}
+      </div>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro badge(status, labels) %}<span class="badge badge-{{ STATUS_TONE.get(status, 'muted') }}">{{ labels.get(status, status) }}</span>{% endmacro %}
+
+{% macro empty(image, title, text) %}
+<div class="empty">
+  <img src="{{ url_for('static', filename='img/' ~ image) }}" alt="" width="160" height="120">
+  <h3>{{ title }}</h3>
+  <p class="muted">{{ text }}</p>
+  {{ caller() if caller }}
+</div>
+{% endmacro %}
+
+{% macro icon(name) %}<img class="icon" src="{{ url_for('static', filename='img/icons/icon-' ~ name ~ '.svg') }}" alt="" width="20" height="20">{% endmacro %}
+
+{% macro service_card(service) %}
+<article class="card tour-card">
+  <img src="{{ url_for('static', filename='img/' ~ (service.image or 'hero-volcan-baru.jpg')) }}" alt="" loading="lazy" width="800" height="600">
+  <div class="card-body">
+    <h3><a href="{{ url_for('public.tour', service_id=service.id) }}">{{ service.name }}</a></h3>
+    <p class="meta">{{ icon('service') }} {{ service.location }}</p>
+    <p class="meta">{{ icon('duration') }} {{ service.duration_label }}</p>
+    <div class="card-foot">
+      <span class="price">{{ service.price|money }} <small>por persona</small></span>
+      <a class="btn btn-accent" href="{{ url_for('client.book', service_id=service.id) }}">Reservar</a>
+    </div>
+  </div>
+</article>
+{% endmacro %}
+
+{% macro promotion_card(p) %}
+<article class="card promo-card">
+  <div class="card-body">
+    <p class="meta">{{ icon('promo') }} {{ PROMOTION_KINDS[p.kind] }}
+      {% if p.discount_percent %}<span class="badge badge-accent">-{{ p.discount_percent }}%</span>{% endif %}</p>
+    <h3>{{ p.title }}</h3>
+    {% if p.description %}<p>{{ p.description }}</p>{% endif %}
+    <p class="meta">{{ icon('calendar') }} {{ p.start_date|fecha }} – {{ p.end_date|fecha }}</p>
+    {% if p.service %}
+      <a href="{{ url_for('public.tour', service_id=p.service.id) }}">{{ p.service.name }}</a>
+    {% else %}
+      <a href="{{ url_for('public.tours') }}">Válida en todas las giras</a>
+    {% endif %}
+  </div>
+</article>
+{% endmacro %}
+
+{% macro itinerary(items, fields, defaults, base_url=none) %}
+{# base_url: agrega en base_url, edita en base_url/ID y elimina en base_url/ID/eliminar #}
+{% for day, activities in items|groupby('day_number') %}
+  <h3 class="day-title">Día {{ day }}</h3>
+  <ol class="timeline">
+    {% for item in activities %}
+      <li>
+        <div class="time">{{ item.start_time.strftime('%H:%M') }} – {{ item.end_time.strftime('%H:%M') }}</div>
+        <div>
+          <strong>{{ item.title }}</strong>
+          {% if item.description %}<p class="muted">{{ item.description }}</p>{% endif %}
+          {% if base_url %}
+            <details class="edit-activity">
+              <summary>Editar</summary>
+              <form method="post" action="{{ base_url }}/{{ item.id }}">
+                {{ csrf() }}
+                {% set current = {'day_number': item.day_number, 'start_time': item.start_time.strftime('%H:%M'), 'end_time': item.end_time.strftime('%H:%M'), 'title': item.title, 'description': item.description or ''} %}
+                {{ form_fields(fields, current, prefix='a' ~ item.id) }}
+                <button class="btn" type="submit">Guardar actividad</button>
+              </form>
+              <form method="post" action="{{ base_url }}/{{ item.id }}/eliminar" data-confirm="¿Eliminar «{{ item.title }}»?">
+                {{ csrf() }}
+                <button class="btn btn-link-danger" type="submit">Eliminar actividad</button>
+              </form>
+            </details>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ol>
+{% else %}
+  <p class="muted">Todavía no hay actividades en el itinerario.</p>
+{% endfor %}
+{% if base_url %}
+  <details class="card card-body add-activity">
+    <summary>+ Agregar actividad</summary>
+    <form method="post" action="{{ base_url }}">
+      {{ csrf() }}
+      {{ form_fields(fields, defaults, prefix='new') }}
+      <button class="btn" type="submit">Agregar al itinerario</button>
+    </form>
+  </details>
+{% endif %}
+{% endmacro %}
+
+{% macro pagination(page) %}
+{% if page.pages > 1 %}
+<nav class="pagination" aria-label="Páginas">
+  {% if page.has_prev %}<a class="btn btn-ghost" href="?page={{ page.prev_num }}{% if request.args.get('q') %}&amp;q={{ request.args.get('q')|urlencode }}{% endif %}">← Anterior</a>{% endif %}
+  <span class="muted">Página {{ page.page }} de {{ page.pages }}</span>
+  {% if page.has_next %}<a class="btn btn-ghost" href="?page={{ page.next_num }}{% if request.args.get('q') %}&amp;q={{ request.args.get('q')|urlencode }}{% endif %}">Siguiente →</a>{% endif %}
+</nav>
+{% endif %}
+{% endmacro %}
+
+{% macro search_box(value, placeholder) %}
+<form class="search" method="get" role="search">
+  <label class="sr-only" for="q">Buscar</label>
+  <input id="q" type="search" name="q" value="{{ value }}" placeholder="{{ placeholder }}" maxlength="80">
+  <button class="btn btn-ghost" type="submit">Buscar</button>
+</form>
+{% endmacro %}

@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import service_card, search_box %}
+{% block title %}Giras{% endblock %}
+{% block content %}
+<div class="section-head">
+  <h1>Giras y turismo</h1>
+  {{ search_box(search, 'Buscar por nombre o lugar') }}
+</div>
+<div class="grid">
+  {% for service in services %}{{ service_card(service) }}{% else %}
+    <p class="muted">No hay giras que coincidan con su búsqueda.</p>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import itinerary, promotion_card, icon %}
+{% block title %}{{ service.name }}{% endblock %}
+{% block content %}
+<div class="detail">
+  <div>
+    <img class="detail-image" src="{{ url_for('static', filename='img/' ~ (service.image or 'hero-volcan-baru.jpg')) }}" alt="" width="800" height="600">
+    <h1>{{ service.name }}</h1>
+    <p>{{ service.description }}</p>
+    <h2>Itinerario diario</h2>
+    {{ itinerary(service.itinerary, [], {}) }}
+  </div>
+  <aside>
+    <div class="card card-body sticky">
+      <p class="price price-lg">{{ service.price|money }} <small>por persona</small></p>
+      <p class="meta">{{ icon('service') }} {{ service.location }}</p>
+      <p class="meta">{{ icon('duration') }} {{ service.duration_label }}</p>
+      <p class="meta">{{ icon('client') }} Cupo de {{ service.capacity }} personas por día</p>
+      <a class="btn btn-accent btn-lg btn-block" href="{{ url_for('client.book', service_id=service.id) }}">Reservar esta gira</a>
+    </div>
+    {% for p in promotions %}{{ promotion_card(p) }}{% endfor %}
+  </aside>
+</div>
+{% endblock %}

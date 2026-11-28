@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf %}
+{% block title %}Replicación{% endblock %}
+{% block content %}
+{% set table_labels = {'clients': 'Clientes', 'users': 'Usuarios', 'providers': 'Proveedores', 'services': 'Servicios', 'promotions': 'Promociones', 'reservations': 'Reservas', 'itinerary_items': 'Itinerario', 'transactions': 'Transacciones', 'notifications': 'Correos'} %}
+<div class="section-head">
+  <h1>Replicación de bases de datos</h1>
+  <span class="live">En vivo</span>
+</div>
+<p class="muted">Cada cambio en la base de origen se copia automáticamente a las réplicas. Las contraseñas nunca se replican.</p>
+
+<div class="stats" data-replication="{{ url_for('admin.api_replication') }}">
+  {% for r in status.replicas %}
+    <div class="card stat" data-replica="{{ r.name }}">
+      <span class="muted">{{ r.label }}</span>
+      <strong data-state class="{{ 'ok' if r.connected else 'bad' }}">{{ 'Conectada' if r.connected else ('Con error' if r.configured or r.error else 'Sin configurar') }}</strong>
+      <span>Cambios pendientes: <b data-pending>{{ r.pending if r.pending is not none else '—' }}</b></span>
+      <span class="muted">Última copia: <span data-last>{{ r.last_success_at or '—' }}</span></span>
+      <p class="error" data-error>{{ r.error or '' }}</p>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Tabla / colección</th><th>Origen</th>{% for r in status.replicas %}<th>{{ 'PostgreSQL' if r.name == 'postgres' else 'MongoDB' }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for table, total in status.origin.items() %}
+    <tr>
+      <td data-label="Tabla">{{ table_labels.get(table, table) }}</td>
+      <td data-label="Origen" data-count="origin:{{ table }}">{{ total }}</td>
+      {% for r in status.replicas %}
+        <td data-label="{{ r.name }}" data-count="{{ r.name }}:{{ table }}">{{ r.counts.get(table, '—') }}</td>
+      {% endfor %}
+    </tr>{% endfor %}
+  </tbody>
+</table></div>
+
+<div class="form-actions">
+  <form method="post" action="{{ url_for('admin.replication_run', action='sincronizar') }}">
+    {{ csrf() }}<button class="btn" type="submit">Sincronizar ahora</button>
+  </form>
+  <form method="post" action="{{ url_for('admin.replication_run', action='resincronizar') }}" data-confirm="Se volverá a copiar todo y se borrará de las réplicas lo que no exista en el origen. ¿Continuar?">
+    {{ csrf() }}<button class="btn btn-ghost" type="submit">Resincronizar todo</button>
+  </form>
+</div>
+{% if not status.replicas|selectattr('configured')|list %}
+  <p class="notice">Para activar las réplicas, defina <code>SUPABASE_DB_URL</code> y <code>MONGO_URI</code> en el archivo <code>.env</code> y reinicie el servidor.</p>
+{% endif %}
+{% endblock %}

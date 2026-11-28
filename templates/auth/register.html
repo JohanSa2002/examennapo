@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf, form_fields %}
+{% block title %}Crear cuenta{% endblock %}
+{% block content %}
+<div class="card card-body narrow">
+  <h1>Crear cuenta de cliente</h1>
+  <form method="post">
+    {{ csrf() }}
+    {{ form_fields(fields, values, errors) }}
+    <button class="btn" type="submit">Crear mi cuenta</button>
+  </form>
+</div>
+{% endblock %}

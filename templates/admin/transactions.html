@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf, badge, pagination, search_box, empty %}
+{% block title %}Transacciones{% endblock %}
+{% block content %}
+<div class="section-head">
+  <h1>Transacciones</h1>
+  {{ search_box(search, 'Código, referencia, cliente…') }}
+  <a class="btn" href="{{ url_for('admin.transaction_new') }}">+ Nueva transacción</a>
+</div>
+{% if page.items %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Código</th><th>Reserva</th><th>Cliente</th><th>Monto</th><th>Referencia</th><th>Estado</th><th>Acciones</th></tr></thead>
+  <tbody>{% for t in page.items %}
+    <tr>
+      <td data-label="Código">{{ t.code }}</td>
+      <td data-label="Reserva">{{ t.reservation.code }}</td>
+      <td data-label="Cliente">{{ t.reservation.client.full_name }}</td>
+      <td data-label="Monto">{{ t.amount|money }}</td>
+      <td data-label="Referencia">{{ t.reference or '—' }}</td>
+      <td data-label="Estado">{{ badge(t.status, TRANSACTION_STATUS) }}</td>
+      <td class="actions">
+        <a class="btn btn-ghost" href="{{ url_for('admin.transaction', transaction_id=t.id) }}">Abrir</a>
+        <form method="post" action="{{ url_for('admin.transaction_delete', transaction_id=t.id) }}" data-confirm="¿Eliminar la transacción {{ t.code }}?">
+          {{ csrf() }}<button class="btn btn-link-danger" type="submit">Eliminar</button>
+        </form>
+      </td>
+    </tr>{% endfor %}
+  </tbody>
+</table></div>
+{{ pagination(page) }}
+{% else %}{{ empty('empty-transactions.svg', 'No hay transacciones', 'Los pagos con Yappy aparecerán aquí.') }}{% endif %}
+{% endblock %}

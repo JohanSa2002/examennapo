@@ -1,0 +1,17 @@
+{% from '_macros.html' import icon %}
+<nav class="subnav" aria-label="Administración">
+  {% set links = [
+    ('admin.dashboard', {}, 'admin', 'Panel'),
+    ('admin.module_list', {'slug': 'clientes'}, 'client', 'Clientes'),
+    ('admin.module_list', {'slug': 'promociones'}, 'promo', 'Promociones'),
+    ('admin.module_list', {'slug': 'proveedores'}, 'provider', 'Proveedores'),
+    ('admin.module_list', {'slug': 'servicios'}, 'service', 'Servicios'),
+    ('admin.reservations', {}, 'calendar', 'Reservas'),
+    ('admin.transactions', {}, 'transaction', 'Transacciones'),
+    ('admin.notifications', {}, 'mail', 'Correos'),
+    ('admin.replication', {}, 'database', 'Replicación')] %}
+  {% for endpoint, args, name, label in links %}
+    {% set url = url_for(endpoint, **args) %}
+    <a href="{{ url }}" {% if request.path == url or (loop.index > 1 and request.path.startswith(url ~ '/')) %}aria-current="page"{% endif %}>{{ icon(name) }} {{ label }}</a>
+  {% endfor %}
+</nav>

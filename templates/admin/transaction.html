@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf, badge, form_fields %}
+{% block title %}Transacción {{ transaction.code }}{% endblock %}
+{% block content %}
+{% set reservation = transaction.reservation %}
+<div class="section-head">
+  <h1>Transacción {{ transaction.code }}</h1>
+  {{ badge(transaction.status, TRANSACTION_STATUS) }}
+</div>
+<div class="detail">
+  <div>
+    <section class="card card-body">
+      <h2>Comprobante</h2>
+      {% if transaction.proof_file %}
+        <a href="{{ url_for('client.proof_file', transaction_id=transaction.id) }}" target="_blank" rel="noopener">
+          <img class="proof" src="{{ url_for('client.proof_file', transaction_id=transaction.id) }}" alt="Captura del pago">
+        </a>
+      {% else %}<p class="muted">El cliente todavía no ha enviado la captura.</p>{% endif %}
+      {% if transaction.status == 'en_revision' %}
+        <form method="post" action="{{ url_for('admin.transaction_review', transaction_id=transaction.id, action='aprobar') }}">
+          {{ csrf() }}<button class="btn btn-success btn-lg" type="submit">Aprobar pago</button>
+        </form>
+        <form method="post" action="{{ url_for('admin.transaction_review', transaction_id=transaction.id, action='rechazar') }}" class="reject">
+          {{ csrf() }}
+          <div class="field">
+            <label for="reject-note">Motivo del rechazo</label>
+            <input id="reject-note" name="review_note" required maxlength="300">
+          </div>
+          <button class="btn btn-danger" type="submit">Rechazar pago</button>
+        </form>
+      {% endif %}
+    </section>
+    <form method="post" enctype="multipart/form-data" class="card card-body">
+      {{ csrf() }}
+      <h2>Editar transacción</h2>
+      {{ form_fields(fields, values, errors) }}
+      <div class="field">
+        <label for="proof">Reemplazar captura (JPG o PNG)</label>
+        <input id="proof" type="file" name="proof" accept="image/jpeg,image/png">
+      </div>
+      <div class="form-actions">
+        <button class="btn" type="submit">Guardar</button>
+        <a class="btn btn-ghost" href="{{ url_for('admin.transactions') }}">Volver a la lista</a>
+      </div>
+    </form>
+  </div>
+  <aside>
+    <div class="card card-body">
+      <h2><a href="{{ url_for('admin.reservation_form', reservation_id=reservation.id) }}">{{ reservation.code }}</a></h2>
+      <p>{{ reservation.client.full_name }}<br><span class="muted">{{ reservation.client.email }}</span></p>
+      {% include '_summary.html' %}
+      <a class="btn btn-ghost btn-block" href="{{ url_for('client.json_file', transaction_id=transaction.id) }}">Descargar JSON</a>
+      <h2>Correos</h2>
+      {% for n in transaction.notifications|reverse %}
+        <p class="meta">{{ badge(n.status, {}) }} {{ n.recipient }}</p>
+      {% else %}<p class="muted">Sin correos.</p>{% endfor %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

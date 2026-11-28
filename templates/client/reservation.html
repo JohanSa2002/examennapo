@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf, badge, itinerary %}
+{% block title %}Reserva {{ reservation.code }}{% endblock %}
+{% block content %}
+<div class="section-head">
+  <h1>Reserva {{ reservation.code }}</h1>
+  {{ badge(reservation.status, RESERVATION_STATUS) }}
+</div>
+<div class="detail">
+  <section id="itinerario">
+    <h2>Itinerario diario</h2>
+    {{ itinerary(reservation.itinerary, activity_fields, activity_defaults,
+         base_url=url_for('client.save_activity', reservation_id=reservation.id)
+                  if reservation.status != 'cancelada' else none) }}
+  </section>
+  <aside>
+    <div class="card card-body">
+      {% include '_summary.html' %}
+      {% set payment = reservation.open_transaction %}
+      {% if payment %}
+        <a class="btn {{ 'btn-accent btn-lg' if payment.status == 'pendiente' }} btn-block" href="{{ url_for('client.payment', transaction_id=payment.id) }}">{{ 'Completar pago' if payment.status == 'pendiente' else 'Ver pago' }}</a>
+      {% elif reservation.status == 'pendiente' %}
+        <form method="post" action="{{ url_for('client.pay', reservation_id=reservation.id) }}">
+          {{ csrf() }}
+          <button class="btn btn-accent btn-lg btn-block" type="submit">Pagar con Yappy</button>
+        </form>
+      {% endif %}
+      {% if reservation.status == 'pendiente' %}
+        <a class="btn btn-ghost btn-block" href="{{ url_for('client.edit_reservation', reservation_id=reservation.id) }}">Modificar reserva</a>
+        <form method="post" action="{{ url_for('client.cancel', reservation_id=reservation.id) }}" data-confirm="¿Cancelar esta reserva?">
+          {{ csrf() }}
+          <button class="btn btn-link-danger btn-block" type="submit">Cancelar reserva</button>
+        </form>
+      {% endif %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

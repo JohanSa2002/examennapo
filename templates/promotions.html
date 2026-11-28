@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import promotion_card %}
+{% block title %}Promociones{% endblock %}
+{% block content %}
+<h1>Promociones y eventos especiales</h1>
+<p class="muted">El mejor descuento vigente en la fecha de su gira se aplica automáticamente al reservar.</p>
+<div class="grid">
+  {% for p in promotions %}{{ promotion_card(p) }}{% else %}
+    <p class="muted">No hay promociones vigentes en este momento.</p>
+  {% endfor %}
+</div>
+{% endblock %}

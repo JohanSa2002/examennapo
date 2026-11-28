@@ -1,0 +1,24 @@
+# Réplicas locales para desarrollo y demostración: docker compose up -d
+# Solo escuchan en este equipo (127.0.0.1) y usan puertos que no chocan con otras instalaciones.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: chiriqui
+      POSTGRES_PASSWORD: chiriqui_local
+      POSTGRES_DB: chiriqui
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  mongo:
+    image: mongo:8
+    ports:
+      - "127.0.0.1:27018:27017"
+    volumes:
+      - mongo_data:/data/db
+
+volumes:
+  postgres_data:
+  mongo_data:
